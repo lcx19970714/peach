@@ -1,0 +1,18 @@
+{
+  "site": "https://huangguoai.com",
+  "categories": [
+    {"id": "ai-duanju", "folder": "短剧", "label": "短剧"},
+    {"id": "ai-manju", "folder": "漫剧", "label": "漫剧"}
+  ],
+  "sidecars": {
+    "cover": "封面.png",
+    "plot": "简介.txt",
+    "poster": "封面.png",
+    "episode_title": "第{number}集"
+  },
+  "legacy": {
+    "drama_sql": "SELECT 编号,分类,标题,完结,简介,目录 FROM 剧目 ORDER BY 编号",
+    "tag_sql": "SELECT 剧目编号,标签 FROM 剧目标签",
+    "episode_sql": "SELECT 剧目编号,集号,源标题,源时长 FROM 剧集 ORDER BY 剧目编号,集号"
+  }
+}

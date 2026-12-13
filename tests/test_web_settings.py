@@ -400,6 +400,11 @@ class SettingsRoundTripTests(unittest.TestCase):
                 w_settings(self.contract, {"browsePreferences": invalid})
         self.assertEqual(q_settings(self.contract)["browsePreferences"], expected)
 
+    def test_the_by_series_catalog_view_survives_a_reread(self):
+        """目录的「按剧」也是一档视图：存得下、读得回，刷新之后仍在那一档。"""
+        w_settings(self.contract, {"browsePreferences": {"catalogView": "series"}})
+        self.assertEqual(q_settings(self.contract)["browsePreferences"]["catalogView"], "series")
+
     def test_the_tutorial_marker_is_a_boolean_that_survives_a_reread(self):
         """装完就是装完：换台设备打开不该再被教一遍，所以它也跟着账本走。"""
         self.assertFalse(q_settings(self.contract)["postSetupTutorialDone"])

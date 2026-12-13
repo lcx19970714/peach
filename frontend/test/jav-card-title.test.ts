@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { feedNewCardHtml } from '../src/application/feed.js';
-import { javTitleHtml } from '../src/core/jav-title';
+import { javDisplayName, javTitleHtml } from '../src/core/jav-title';
 import { textLang } from '../src/core/text-lang';
 
 it('新作订阅还没入库，卡片只给番号与片名，不出版次与画质徽章', () => {
@@ -21,6 +21,12 @@ it('已确认的版本标签与 4K 位于标题，分辨率未取得时不添加
     host.innerHTML = javTitleHtml({ ...item, ...dimensions });
     expect(host.querySelector('.quality')).toBeNull();
   }
+});
+
+it('没有番号的短剧卡片用本地资料的标题，不显示文件名', () => {
+  expect(javDisplayName({ is_jav: false, code: '', catalog_title: 'AI觉醒之拯救潘金莲', name: 'S01E003.mp4' }))
+    .toBe('AI觉醒之拯救潘金莲');
+  expect(javDisplayName({ is_jav: false, code: '', name: 'S01E003.mp4' })).toBe('S01E003.mp4');
 });
 
 it('无码三档各用自己的颜色：无码、流出、破解', () => {
@@ -45,3 +51,4 @@ it('含假名的标题标日文、纯拉丁字母标英文，纯汉字分不出�
   host.innerHTML = javTitleHtml({ is_jav: true, code: 'EXM-001', catalog_title: '示例作品' });
   expect(host.querySelector('.ui-javtitle')?.hasAttribute('lang')).toBe(false);
 });
+

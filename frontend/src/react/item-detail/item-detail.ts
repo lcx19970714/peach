@@ -129,6 +129,42 @@ export const PREFERENCE_URL = '/api/preference';
 /** 条目已不在数据库里：服务端回 `{error}`，不是一次失败的请求。 */
 export class ItemGone extends Error {}
 
+/* ── 剧集的第几集 ──
+   短剧一部剧几十集，每集一个文件，文件名里带 SxxEyy（`src/peach/huangguo_collect.py` 的命名）。详情
+   只说这一条是哪一集，整部剧的集号与下一集取自 `/api/series-summary`（`web_catalog.q_series_summary`）：
+   同一个接口，这一集的集号在文件名里，下一集按集号取第一条更大的。番号作品没有 SxxEyy，也就没有这一行。 */
+
+/** `/api/series-summary` 的一集。 */
+export interface SeriesEpisode {
+  id: number; name: string; number: number;
+}
+
+/** `/api/series-summary`：一部剧的总集数、看到第几集与全部集号。 */
+export interface SeriesSummary {
+  name: string; total: number; position: number; at: number | null; episodes: SeriesEpisode[];
+}
+
+export const SERIES_SUMMARY_URL = (name: string) => `/api/series-summary?name=${encodeURIComponent(name)}`;
+export const EPISODE_STEP = /S(\d{1,2})E(\d{1,4})/i;
+
+/** 这一条属于哪部剧：`/api/item` 的 `entity_refs.series` 第一项；不在剧里是空串。 */
+export const seriesNameOf = (item: DetailItem): string => item.entity_refs?.series?.[0]?.name || '';
+
+/** 这一条是不是某部剧里的一集：属于一个系列，文件名带 SxxEyy。番号作品、单片都不是。 */
+export const isEpisode = (item: DetailItem): boolean =>
+  !!seriesNameOf(item) && EPISODE_STEP.test(String(item.name || ''));
+
+/** 这一集是剧里第几集、一共几集、下一集是哪一条。文件名不是 SxxEyy 或还没有整部剧的读数时是 null。 */
+export function seriesStep(item: DetailItem, summary: SeriesSummary | undefined):
+{ number: number; total: number; next: SeriesEpisode | null } | null {
+  const step = EPISODE_STEP.exec(String(item.name || ''));
+  if (!step || !summary) return null;
+  const number = Number(step[2]);
+  const episodes = summary.episodes || [];
+  if (!summary.total) return null;
+  return { number, total: summary.total, next: episodes.find((episode) => episode.number > number) || null };
+}
+
 export async function fetchItem(id: number, signal?: AbortSignal): Promise<DetailItem> {
   const item = await apiGet<DetailItem>(ITEM_URL(id), signal);
   if (item.error) throw new ItemGone(item.error);
@@ -316,6 +352,8 @@ export interface ItemDetailActions {
   redirect(to: ItemDetailRedirect): void;
   /** 队列里点另一条：舞台上的播放器要先拆、地址要换，经壳重挂。`push` 为假时不推地址。 */
   openQueueItem(queue: QueueRef, id: number, push?: boolean): void;
+  /** 剧集的下一集：地址原地换成那一条（不叠历史），来处、背景与关闭行为沿用当前这一条。 */
+  openEpisode(id: number): void;
   /** 把媒体框交给舞台挂播放器：`<video>` 由舞台建在框里、交给 Video.js，不进这棵 React 树——
    *  从小窗展开回来时同一个实例要整块搬进这块框。返回的清理在这块媒体区卸下时调。签名与关注
    *  详情同一个：作品详情没有「第几份媒体」，`media` 传 null；`autoplay` 不给就按设置，计费

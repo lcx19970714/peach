@@ -27,6 +27,8 @@ QUALITY_TAIL_WORDS = (r"uncensored|無修正|无码|無碼|破解|中文字幕|�
                       r"原版|无水印|無水印|4k|2160p|1440p|1080p|720p|hd|fhd|sd|xxx|p2p|mp4|mov|avi|wmv")
 #: 整理模板 `{mosaic}` 写进用户文件名的无码字样。
 UNCENSORED_FILENAME_WORD = "无码"
+#: 短剧目录里与 NFO 并排放的那张封面文件（`huangguo_drama_import` 认这个名字）。
+COVER_FILENAME = "封面.png"
 #: 目录名里的月份写法（`2024年3月`、`03月`）与数量单位：判断目录名剩下的是不是结构词时剥掉。
 DIRECTORY_MONTH = r"(?:\d{4}[年._-]?)?(?:0?[1-9]|1[0-2])月"
 DIRECTORY_COUNT_UNITS = "部|集|个"

@@ -217,7 +217,7 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
   Object.assign(settings, normalizeJavPreferences(settings));
   settings.theme = allowedSetting(settings.theme, THEME_CHOICES, 'system');
   settings.localAppearance = settings.localAppearance === true;
-  settings.catalogView = settings.catalogView === 'list' ? 'list' : 'cards';
+  settings.catalogView = settings.catalogView === 'list' ? 'list' : settings.catalogView === 'series' ? 'series' : 'cards';
   settings.followLayout = settings.followLayout === 'table' ? 'table' : 'default';
   settings.photoLayout = settings.photoLayout === 'fixed' ? 'fixed' : 'masonry';
   settings.followPageSize = boundedPreference(+(settings.followPageSize as number), 1, 200, 20);

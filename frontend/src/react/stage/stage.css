@@ -26,6 +26,10 @@
   --detail-continuation-height:calc(var(--detail-card-height) + 65px + var(--detail-continuation-extra,0px));
 }
 [data-stage]:has([data-detail-continuation]>[data-mix-queue]),[data-detail-continuation]:has(>[data-mix-queue]){--detail-continuation-extra:20px}
+/* 剧集那一排只有一行数字（`../item-detail/item-detail.css` 的 `[data-episode-strip]`），比「接着看」
+   那一排矮一截：底部占位按它自己的高度算，播放器格拿回省下的那一百多像素。 */
+[data-stage]:has([data-detail-continuation]>[data-item-related][data-episode-strip]),
+[data-detail-continuation]:has(>[data-item-related][data-episode-strip]){--detail-continuation-height:92px}
 /* 氛围色定义在这里，右侧详情栏、切换队列和「接着看」共用同一档。三块同属
    一格详情，底色差 4% 就会在整幅宽度上留下一条界线，看着像两块面板拼起来；
    分块靠留白和小标题，不靠色差。 */

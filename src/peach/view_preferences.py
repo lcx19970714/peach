@@ -6,7 +6,7 @@ import re
 from .user_messages import UserValueError
 
 _CHOICES = {
-    "catalogView": {"cards", "list"},
+    "catalogView": {"cards", "list", "series"},
     "followLayout": {"default", "table"},
     "photoLayout": {"fixed", "masonry"},
     "defaultSort": {"seed", "rating", "o", "plays", "dur", "size", "new", "played", "release"},

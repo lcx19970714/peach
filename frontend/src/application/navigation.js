@@ -39,11 +39,12 @@ export function cancelQueueRequest(){
   writeShell({pendingQueueRoute:null});
 }
 
-export function requestOverlay(path,kind,open){
+/* `replace` 只给剧集之间换条用：地址原地换成下一条，来处与背景沿用当前这一份。 */
+export function requestOverlay(path,kind,open,{replace=false}={}){
   cancelQueueRequest();
   holdOverlayBackground();
   navigationState.requestedOverlay={path,open};
-  navigationState.route(path,false,overlayState(kind));
+  navigationState.route(path,replace,overlayState(kind));
 }
 
 export function syncRouteChrome(){

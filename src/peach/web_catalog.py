@@ -96,9 +96,11 @@ def _group_cached(contract: WebContract, key: str, fn):
 #: 但 BEST 合集实测有 41 位，全量下发会把列表响应撑大，所以截断并同时给出总数，
 #: 由界面显示「等 N 人」。详情页走 q_item，不受这个上限影响。
 CARD_PERFORMERS = 6
+#: 卡片上最多几枚标签：作品卡的标签行只排得下这几个。
+CARD_TAGS = 4
 
 
-def attach_artwork_fields(contract: WebContract, item: dict) -> None:
+def attach_artwork_fields(contract: WebContract, item: dict, *, series_covers=None) -> None:
     """列表、详情与推荐共用本地官方封面和版本投影。"""
     from .strm import is_pointer
     from .media_identity import ownership
@@ -106,18 +108,45 @@ def attach_artwork_fields(contract: WebContract, item: dict) -> None:
     if is_pointer(item.get('path') or item.get('name') or ''):
         item['size'] = None
         item['is_strm'] = True
-    attach_cover_fields(contract, item)
+    attach_cover_fields(contract, item, series_covers=series_covers)
 
 
-def attach_cover_fields(contract: WebContract, item: dict) -> None:
-    """本地封面、版本和取景投影，保留调用方的文件属性。"""
+def attach_cover_fields(contract: WebContract, item: dict, *, series_covers=None) -> None:
+    """本地封面、版本和取景投影，保留调用方的文件属性。
+
+    自己那张没有时借用同系列的封面（`series_covers`）：短剧一部剧只有一个封面文件，
+    它装在首集上，其余集按同一张显示，不去复制十几份。
+    """
     key = artwork_key(item['id'], item.get('code'))
     item['has_cover'] = contract.has_cover(key)
+    if not item['has_cover'] and series_covers:
+        shared = series_covers.get(int(item['id']))
+        if shared:
+            key = shared
+            item['has_cover'] = True
     item['cover_key'] = key if item['has_cover'] else ''
     if item['has_cover']:
         item['cover_frame'] = contract.cover_frame(key)
         item['cover_version'] = contract.cover_version(key)
         item['poster_box'] = contract.poster_box(key)
+
+
+def series_cover_map(contract: WebContract) -> dict[int, str]:
+    """系列内已有封面：资产 id → 那一张的封面键。"""
+    with contract.read_connection() as connection:
+        rows = connection.execute(
+            "SELECT ae.entity_id, ae.asset_id, a.code FROM asset_entity ae "
+            "JOIN asset a ON a.id = ae.asset_id WHERE ae.role='series'").fetchall()
+    owners, members = {}, {}
+    for entity_id, asset_id, code in rows:
+        members.setdefault(entity_id, []).append(int(asset_id))
+        if entity_id in owners:
+            continue
+        key = artwork_key(int(asset_id), code)
+        if contract.has_cover(key):
+            owners[entity_id] = key
+    return {asset_id: owners[entity_id] for entity_id, ids in members.items()
+            if entity_id in owners for asset_id in ids}
 
 # 旧扫描保存服务器本地时间，在线入库和新版扫描已经含时区。投影沿用写入格式来分辨这两类值。
 _FIRST_SEEN_UTC = ("CASE WHEN a.first_seen GLOB '????-??-?? ??:??:??' "
@@ -683,17 +712,208 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
     attach_edition_groups(contract, rows, shown)
     return {"total": cnt, "work_total": work_total, "bytes": total_bytes, "items": rows, "has_more": has_more}
 
+
+EPISODE_LABEL = re.compile(r"S(\d{1,2})E(\d{1,4})", re.IGNORECASE)
+
+
+def played_through(plays, last_played) -> bool:
+    """这一集看过没有：开播过，并且有一条心跳。
+
+    `play_count` 记的是「点开开始播放」那一次（`w_play`），光有它不够——切进去看一眼就走，
+    下一集就成了看过。`last_played` 由十秒一次的心跳无条件写（`w_activity`），所以判据是
+    两者的交集：真的放起来过才有心跳。只看 `play_count`，按「下一集」连点几下就把整部剧
+    推成全部看过；只看 `last_played`，点开就走也算看过。"""
+    return bool(plays) and last_played is not None
+
+
+def series_cover(contract: WebContract, series_ids: list[int]) -> dict[int, str]:
+    """这几部剧的封面键：哪一集装了那张图就用它的，一部剧只有一个封面文件。"""
+    if not series_ids:
+        return {}
+    marks = ",".join("?" * len(series_ids))
+    with contract.read_connection() as connection:
+        rows = connection.execute(
+            "SELECT ae.entity_id, ae.asset_id, a.code FROM asset_entity ae "
+            "JOIN asset a ON a.id=ae.asset_id "
+            f"WHERE ae.role='series' AND ae.entity_id IN ({marks}) "
+            "AND a.medium='video' AND COALESCE(a.disposal,'')<>'vanished' "
+            "ORDER BY ae.entity_id, ae.asset_id", series_ids).fetchall()
+    covers: dict[int, str] = {}
+    for entity_id, asset_id, code in rows:
+        if entity_id in covers:
+            continue
+        key = artwork_key(int(asset_id), code)
+        if contract.has_cover(key):
+            covers[entity_id] = key
+    return covers
+
+
+def series_episodes(contract: WebContract, series_ids: list[int]) -> dict[int, list[dict]]:
+    """这几部剧的每一集：id、文件名、集号、看过没有、最近一次与大小。按集号排。"""
+    if not series_ids:
+        return {}
+    marks = ",".join("?" * len(series_ids))
+    with contract.read_connection() as connection:
+        rows = connection.execute(
+            "SELECT ae.entity_id, a.id, a.name, COALESCE(a.play_count,0), a.last_played, a.size "
+            "FROM asset a JOIN asset_entity ae ON ae.asset_id=a.id "
+            f"WHERE ae.role='series' AND ae.entity_id IN ({marks}) AND a.medium='video' "
+            "AND COALESCE(a.disposal,'')<>'vanished'", series_ids).fetchall()
+    episodes: dict[int, list[dict]] = {}
+    for entity_id, asset_id, filename, plays, last_played, size in rows:
+        match = EPISODE_LABEL.search(str(filename or ""))
+        episodes.setdefault(entity_id, []).append(
+            {"id": asset_id, "name": filename,
+             "number": int(match.group(2)) if match else 0,
+             "watched": played_through(plays, last_played),
+             "last_played": last_played, "size": size})
+    for rows_of_series in episodes.values():
+        rows_of_series.sort(key=lambda item: (item["number"] or 10 ** 6, item["name"] or ""))
+    return episodes
+
+
+def episode_brief(episode: dict) -> dict:
+    """一集在列表与详情里露出来的那三样：id、文件名、集号。"""
+    return {key: episode[key] for key in ("id", "name", "number")}
+
+
+def series_position(episodes: list[dict]) -> dict | None:
+    """这部剧看到第几集：最近一次真的放起来过的那一集。一集都没放过就没有。
+
+    只认播放记录，不认「打开过」：`last_played` 由心跳写（`w_activity`），`played_through`
+    还要开播过。所以点开详情看一眼再退出来，这一格不动；换了另一集放起来，它才跟着走。"""
+    played = [item for item in episodes if item["watched"]]
+    return max(played, key=lambda item: float(item["last_played"] or 0)) if played else None
+
+
+def q_series_summary(contract: WebContract, args):
+    """一部剧共几集、看到第几集、每一集的集号；按系列名查。
+
+    详情的「第几集 / 共几集」与下方那一排集号都读这一份，和目录「系列」一档同一套判据。"""
+    from .user_messages import UserValueError
+    name = str(args.get("name") or "").strip()
+    if not name:
+        raise UserValueError("api.catalog.invalidColumnFilters")
+    with contract.read_connection() as connection:
+        series_ids = [row[0] for row in connection.execute(
+            "SELECT id FROM entity WHERE kind='series' AND canonical_name=?", (name,))]
+    episodes = series_episodes(contract, series_ids).get(series_ids[0] if series_ids else -1, [])
+    at = series_position(episodes)
+    return {"name": name, "total": len(episodes), "position": at["number"] if at else 0,
+            "at": at["id"] if at else None,
+            "episodes": [episode_brief(episode) for episode in episodes]}
+
+
+def q_series_items(contract: WebContract, args):
+    """按剧聚合的列表：一部剧一张卡，带剧名、集数、看到第几集、下一集、封面与标签。
+
+    筛选与目录同一套判据（`catalog_filter`）：搜索、标签、库、来源、时长、画幅、年份都在这里
+    生效，筛的是集；一部剧留下几集，卡上就是几集。排序按剧汇总后算（同一部剧的字段取最大值，
+    体积与播放数求和）；没给排序键时按最近观看。
+    """
+    where, params = catalog_filter(contract, args)
+    where.append("e.kind='series' AND ae.role='series'")
+    condition = " AND ".join(where)
+    limit = max(1, min(int(args.get("limit", 60)), 200))
+    offset = max(0, int(args.get("offset", 0)))
+    sort_column, direction = _series_order(args)
+    with contract.read_connection() as connection:
+        page = connection.execute(
+            f"SELECT e.id, e.canonical_name, COUNT(a.id) n, "
+            f"SUM(COALESCE(a.size,0)) bytes, MAX(a.last_played) last_played, "
+            f"{sort_column} sort_value "
+            "FROM asset a JOIN asset_entity ae ON ae.asset_id=a.id JOIN entity e ON e.id=ae.entity_id "
+            f"WHERE {condition} GROUP BY e.id ORDER BY sort_value {direction}, e.canonical_name "
+            "LIMIT ? OFFSET ?", (*params, limit, offset)).fetchall()
+        total = connection.execute(
+            "SELECT COUNT(DISTINCT e.id) FROM asset a JOIN asset_entity ae ON ae.asset_id=a.id "
+            f"JOIN entity e ON e.id=ae.entity_id WHERE {condition}", params).fetchone()[0]
+        series_ids = [row[0] for row in page]
+        titles: dict[int, list[str]] = {}
+        if series_ids:
+            for entity_id, catalog_title, filename in connection.execute(
+                    "SELECT ae.entity_id, a.catalog_title, a.name FROM asset a "
+                    "JOIN asset_entity ae ON ae.asset_id=a.id WHERE ae.role='series' "
+                    "AND a.medium='video' AND COALESCE(a.disposal,'')<>'vanished' "
+                    f"AND ae.entity_id IN ({','.join('?' * len(series_ids))})", series_ids):
+                titles.setdefault(entity_id, []).append(catalog_title or filename)
+    episodes = series_episodes(contract, series_ids)
+    covers = series_cover(contract, series_ids)
+    items = []
+    for entity_id, canonical, _count, size, last_played, _sort in page:
+        own = episodes.get(entity_id, [])
+        at = series_position(own)
+        pending = [item for item in own if at is None or item["number"] > at["number"]]
+        cover_key = covers.get(entity_id, "")
+        items.append({"id": at["id"] if at else (own[0]["id"] if own else None),
+                      "series_id": entity_id,
+                      "name": series_title(titles.get(entity_id, [])) or canonical,
+                      "episodes": len(own), "position": at["number"] if at else 0,
+                      "next": episode_brief(pending[0]) if pending else None,                      "size": size or 0, "last_played": last_played,
+                      "has_cover": bool(cover_key), "cover_key": cover_key,
+                      "cover_version": contract.cover_version(cover_key) if cover_key else "",
+                      "tags": []})
+    attach_series_cards(contract, items)
+    return {"total": total, "items": items}
+
+
+def series_title(titles) -> str:
+    """这部剧的名字：集上一律是文件名，剧名在 `catalog_title`；取集上最常出现的那个。"""
+    real = [str(title).strip() for title in titles if str(title or "").strip()]
+    return max(dict.fromkeys(real), key=real.count) if real else ""
+
+
+#: 剧卡的排序键：目录的排序键按剧汇总，同一部剧的字段取最大值，体积与播放数求和。
+SERIES_SORT_COLUMNS = {
+    "name": "MIN(e.canonical_name)",
+    "new": f"MAX({_FIRST_SEEN_UTC})",
+    "release": "MAX(a.release_date)",
+    "size": "SUM(COALESCE(a.size,0))",
+    "dur": "MAX(a.duration)",
+    "played": "MAX(COALESCE(a.last_played,0))",
+    "rating": "MAX(COALESCE(a.rating,0))",
+    "plays": "SUM(COALESCE(a.play_count,0))",
+    "o": "SUM(COALESCE(a.o_count,0))",
+}
+
+
+def _series_order(args) -> tuple[str, str]:
+    """剧卡的排序键与方向。认不出（含每日轮换、按种子）就按最近观看。"""
+    direction = "ASC" if str(args.get("dir") or "").lower() == "asc" else "DESC"
+    return SERIES_SORT_COLUMNS.get(str(args.get("sort") or ""), "MAX(COALESCE(a.last_played,0))"), direction
+
+
+def attach_series_cards(contract: WebContract, items: list[dict]) -> None:
+    """剧卡上的标签。
+
+    每一部取在库的第一集当代表，走作品卡那一套投影（`attach_catalog_list_fields`）：标签的类别
+    白名单、隐藏规则与出镜者同名排除都只写在那一处，剧卡与作品卡读到的标签因此是同一份。
+    """
+    ids = [item["id"] for item in items if item["id"]]
+    if not ids:
+        return
+    marks = ",".join("?" * len(ids))
+    with contract.read_connection() as connection:
+        rows = [dict(row) for row in connection.execute(
+            CATALOG_LIST_SELECT + f"FROM asset a WHERE a.id IN ({marks})", ids)]
+    attach_catalog_list_fields(contract, rows)
+    cards = {row["id"]: row for row in rows}
+    for item in items:
+        item["tags"] = cards[item["id"]]["tags"][:CARD_TAGS] if item["id"] in cards else []
+
+
 def attach_catalog_list_fields(contract: WebContract, rows: list[dict], *, assignment=False) -> None:
     """首页、统计等清单共用逐文件的封面、归属和人员投影。"""
     if not rows:
         return
     attach_catalog_card_identity(contract, rows)
     sources = dict(_download_source_names(contract))
+    series_covers = series_cover_map(contract)
     for r in rows:
         r["cost"] = cost_for(r['location'], r.get('path'))
         r["has_thumb"] = contract.has_snapshot(r["snapshot_path"])
         r['has_local_poster'] = (contract.poster_root / f"{r['id']}_4.jpg").is_file()
-        attach_artwork_fields(contract, r)
+        attach_artwork_fields(contract, r, series_covers=series_covers)
         # 卡片上的出镜者称谓、规范番号、版本徽章与详情页使用同一份投影。
         attach_jav_display_fields(r, r.get("tags", ()), r.pop("_entity_kinds", ()),
                                   sources.get(r["id"], ()))
@@ -2056,3 +2276,6 @@ def write_item_tag(c, aid: int, operation: str, raw: str, *, ai_review: dict | N
                       "WHERE asset_id=? AND entity_id=? AND role='tag' AND source='web-user'",
                       (json.dumps(ai_review, ensure_ascii=False), aid, entity_id))
     return tag
+
+
+

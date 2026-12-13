@@ -4,7 +4,7 @@ import type { SettingsStore } from '../settings-store';
 import type { HomeGlow } from './home-glow';
 
 export interface BrowsePreferences {
-  catalogView: 'cards' | 'list';
+  catalogView: 'cards' | 'list' | 'series';
   photoLayout: string;
   followLayout: string;
   defaultSort: string;

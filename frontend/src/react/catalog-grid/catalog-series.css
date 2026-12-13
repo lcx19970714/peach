@@ -1,0 +1,56 @@
+/* 目录的「按剧」一屏：一部剧一张卡，封面是 3:4 的竖版海报，左下角是「看到第几集 / 一共几集」，
+ * 右下角是下一集的播放键，标题下面一行是这部剧的标签。卡片盒、封面格、标题行沿用作品卡
+ * 那几条规则，只补这一屏多出来的几处。 */
+.peach-react [data-series-grid] { --tile: 196px; }
+
+.peach-react [data-series-card] [data-media-pic] { border-radius: var(--radius-surface); }
+
+/* 标题最多两行：剧名比片名长，一行截断看不出是哪一部。 */
+.peach-react [data-series-card] [data-media-title] {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 这一屏的卡没有署名那一行，标题下面直接是标签：作品卡留给署名的位置在这里收掉，
+   否则标题与标签之间会空出一行。 */
+.peach-react [data-media-card][data-series-card] [data-media-meta] {
+  --card-meta-byline: 0px;
+  --card-meta-block: calc(var(--text-body-regular) * 2.7 + var(--card-meta-tags));
+  min-height: calc(var(--card-meta-block) + 16px);
+}
+
+/* 两枚浮在封面上的读数与键：底色和作品卡上的状态字形同一档，图深图浅都看得清。 */
+.peach-react [data-series-count],
+.peach-react [data-series-play] {
+  position: absolute;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 999px;
+  background: rgb(0 0 0 / .52);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  color: var(--color-text-white, #fff);
+}
+.peach-react [data-series-count] {
+  left: 10px;
+  padding: 0 10px;
+  font: 500 var(--text-caption-1-medium, 12px)/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.peach-react [data-series-play] {
+  right: 10px;
+  width: 30px;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
+}
+.peach-react [data-series-play]:is(:hover, :focus-visible) { background: rgb(0 0 0 / .72); transform: scale(1.06); }

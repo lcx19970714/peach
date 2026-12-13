@@ -35,6 +35,7 @@ import { wallEmpty } from '../video-wall/wall-empty';
 import { EmptyStateView } from '../components/empty-state';
 import { LibraryCompletionPrompt, meteredPreviewIds, missingPreviewIds } from '../library-processing/library-completion';
 import { useCatalogView } from './catalog-view';
+import { CatalogSeriesPage } from './catalog-series-page';
 import { queryClient } from '../query';
 import { CatalogListPage } from './catalog-list-page';
 import { useCatalogListPosition } from './catalog-list-position';
@@ -46,6 +47,8 @@ export function CatalogGridPage(props: CatalogGridProps) {
   const view = useCatalogView();
   const [position, setPosition] = useCatalogListPosition(catalogListScope(props));
   if (props.mode === 'items') return <ItemsGrid {...props} />;
+  /* 按剧那一屏不画作品：一部剧一张卡，数字与播放键直接接着看。 */
+  if (view === 'series' && props.mode === 'catalog' && !props.wall) return <CatalogSeriesPage {...props} />;
   const key = props.mode === 'entity'
     ? `entity:${props.entityKey || ''}:${props.revision}`
     : `catalog:${catalogParams(props.filters || {}, !!props.excludeVertical)}:${props.batchSize || 60}:${props.revision}`;

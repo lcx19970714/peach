@@ -244,7 +244,8 @@ function Head({ count, refreshing, layout, sorts, previewOnly, actions, filters,
         <Shuffle onPress={shuffle} busy={shuffling || refreshing} />
         {/* 按名字换键：JAV 与首页各一组，React Aria 的单选组挂上之后不改 `name`。 */}
         <CatalogDisplayControls cardLayout={layout ? <Segments key={layout.name} name={layout.name} label={layout.label}
-          value={layout.value} options={layout.options} onChange={actions.setLayout} /> : null} folders={<FolderBrowseToggle />} />
+          value={layout.value} options={layout.options} onChange={actions.setLayout} /> : null} folders={<FolderBrowseToggle />}
+          series={scope.browse !== 'folders'} />
         </>} fields={filters} fieldGroup={{ role: 'group', 'aria-label': t('catalog:catalogFilter.filterAndSort') }} sorts={<SortKeys group={layout?.name === 'jav-layout' ? 'jav' : 'catalog'} sorts={sorts} filters={fieldFilters}
           onSort={(key, dir) => {
             if (position.sorting.length || position.pagination.pageIndex) setPosition(current => ({

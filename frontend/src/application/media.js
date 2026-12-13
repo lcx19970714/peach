@@ -248,6 +248,10 @@ mediaState.itemDetailActions = {
     disposeStage(false);
   },
   openQueueItem:(queue,id,push=true)=>void openQueue(queue.kind,queue.filterId??queue.playlistId??queue.seedId,id,push,null,{autoplay:queue.autoplay}),
+  /* 剧集的下一集：地址原地换成那一条，来处、背景与关闭行为沿用当前这一条，不叠一层详情。
+     走覆盖地址那一套（`requestOverlay`）：地址与打开请求一起交给覆盖元素，舞台才换条；
+     只写地址会被当成壳认领的那一次而没人接走，地址变了画面不动。 */
+  openEpisode:id=>requestOverlay('/assets/'+(+id),'item',()=>openItem(+id,false),{replace:true}),
   // 盘回来了就按正常路径重开，不在半路挂播放器；开着的队列跟着留下。
   reopen:()=>{
     const it=presentedItem;

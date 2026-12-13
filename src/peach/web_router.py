@@ -39,6 +39,8 @@ from .web_catalog import (
     q_facets,
     q_item,
     q_items,
+    q_series_summary,
+    q_series_items,
     q_parts,
     q_related,
     q_tops,
@@ -443,6 +445,8 @@ GET_HANDLERS = {
     "/api/organize": q_organize,
     "/api/organize/example": q_organize_example,
     "/api/items": q_items,
+    "/api/series-summary": q_series_summary,
+    "/api/series": q_series_items,
     "/api/catalog-membership/videos": q_catalog_assignment_videos,
     "/api/item": _get_item,
     "/api/parts": q_parts,
@@ -614,3 +618,6 @@ def dispatch_api_post(contract: WebContract, path, body):
     except KeyError as exc:
         raise ContractRouteNotFound(path) from exc
     return handler(contract, body)
+
+
+

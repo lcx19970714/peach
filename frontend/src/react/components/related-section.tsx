@@ -6,15 +6,17 @@ import { EmptyState } from './empty-state';
 import { RetryNote } from './grid-reveal';
 import { t } from '../../i18n';
 
-/** 两种详情的推荐带：标题、横滚与骨架占位共用一处。 */
-export function RelatedSection({ children, wireDrag, busy, empty, error, onRetry, online = false, ...attrs }: ComponentPropsWithoutRef<'div'> & {
+/** 两种详情的推荐带：标题、横滚与骨架占位共用一处。剧集那一排（`[data-episode-strip]`）
+ *  也用它，标题由调用方换成那一部剧。 */
+export function RelatedSection({ children, wireDrag, busy, empty, error, onRetry, online = false, title, ...attrs }: ComponentPropsWithoutRef<'div'> & {
   wireDrag(row: Element): void; busy?: boolean; empty?: boolean; error?: string; onRetry?: () => void; online?: boolean;
+  title?: string;
 }) {
   const row = useCallback((node: HTMLDivElement | null) => {
     if (node) { fitSkeleton(node); wireDrag(node) }
   }, [wireDrag]);
   return <div {...attrs} data-item-related="" aria-busy={busy || undefined}>
-    <h3 className="font-semibold">{t('shell:upNext.title')}</h3>
+    <h3 className="font-semibold">{title ?? t('shell:upNext.title')}</h3>
     {error ? <div data-related-state=""><RetryNote message={error} onRetry={onRetry || (() => {})} /></div>
       : empty && !busy ? <div data-related-state=""><EmptyState size="compact" icon={RiVideoLine} title={t('shell:upNext.emptyTitle')}
         actions={<ButtonLink size="small" href={online ? '/follow' : '/'}>{online ? t('shell:upNext.backToFollowing') : t('shell:upNext.browseCollection')}</ButtonLink>}>

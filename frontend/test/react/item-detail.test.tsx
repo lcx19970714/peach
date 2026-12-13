@@ -42,7 +42,7 @@ function helpers(patch: Partial<ItemDetailHelpers> = {}): ItemDetailHelpers {
 type ActionMocks = { [K in keyof ItemDetailActions]: Mock<ItemDetailActions[K]> };
 function actions(): ActionMocks {
   return {
-    close: vi.fn(), present: vi.fn(), redirect: vi.fn(), openQueueItem: vi.fn(), mountPlayer: vi.fn(() => vi.fn()), reopen: vi.fn(),
+    close: vi.fn(), present: vi.fn(), redirect: vi.fn(), openQueueItem: vi.fn(), openEpisode: vi.fn(), mountPlayer: vi.fn(() => vi.fn()), reopen: vi.fn(),
     checkSource: vi.fn(async () => false), openSavedFollow: vi.fn(), openEntity: vi.fn(), openUnowned: vi.fn(), openRegion: vi.fn(),
     openTag: vi.fn(), addToPlaylist: vi.fn(), saveMix: vi.fn(), openPlaylists: vi.fn(),
     reveal: vi.fn(async () => ''), sync: vi.fn(async () => ({ text: '', removed: [] })), trashChanged: vi.fn(async () => {}),

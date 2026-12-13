@@ -138,7 +138,8 @@ export function catalogQuery(props: CatalogGridProps) {
  *  另一份骨架。同一个键缓存里还有（回到看过的筛选），或岛会认领上一代分页（恢复导航、沉浸墙）时不取，
  *  与 `GridBody` 的初值一致。列表视图与资料页各有自己的取数。 */
 export async function prefetchCatalogGrid(props: CatalogGridProps, view: string, signal: AbortSignal): Promise<void> {
-  if (props.mode === 'items' || props.mode === 'entity' || (view === 'list' && !props.wall)) return;
+  if (props.mode === 'items' || props.mode === 'entity' || (view === 'list' && !props.wall)
+    || (view === 'series' && !props.wall)) return;
   const scope = catalogListScope(props);
   const query = catalogQuery(catalogCardProps(props, getCatalogListPosition(scope).filters.column_filters));
   if (queryClient.getQueryData(query.queryKey) !== undefined) return;

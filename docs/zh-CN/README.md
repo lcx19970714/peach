@@ -24,6 +24,7 @@
 | [SMB 媒体来源](guide/SMB.md) | 添加 NAS 共享目录 |
 | [本地下载](guide/LOCAL_DOWNLOAD.md) | 把磁力交给 qBittorrent |
 | [资源搜索配置](guide/RESOURCE_SEARCH.md) | 配置磁力与资源索引器 |
+| [黄果短剧采集](guide/HUANGGUO.md) | 按缺集补齐短剧，再由扫描入库 |
 | [外部播放器与 VR](guide/EXTERNAL_PLAYERS.md) | 用外部播放器打开影片 |
 | [目录浏览](guide/DIRECTORY_BROWSING.md) | 按文件夹浏览馆藏 |
 | [浏览器添加 JAV](guide/JAV_BROWSER.md) | 用户脚本在资料站上直接添加作品 |

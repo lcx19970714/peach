@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/README.md sha256:af69ed787adf -->
+<!-- translated-from: docs/zh-CN/README.md sha256:38a78e8a9391 -->
 
 # Peach documentation
 
@@ -26,6 +26,7 @@ For people who use Peach: how features work and what to do when something goes w
 | [SMB media sources](guide/SMB.md) | Add NAS shared folders |
 | [Local downloads](guide/LOCAL_DOWNLOAD.md) | Hand magnet links to qBittorrent |
 | [Resource search configuration](guide/RESOURCE_SEARCH.md) | Configure magnet and resource indexers |
+| [Huangguo short-drama channel](guide/HUANGGUO.md) | Fill missing episodes, then let the scan ingest them |
 | [External players and VR](guide/EXTERNAL_PLAYERS.md) | Open videos in an external player |
 | [Directory browsing](guide/DIRECTORY_BROWSING.md) | Browse the collection by folder |
 | [Add JAV from the browser](guide/JAV_BROWSER.md) | Add videos directly on metadata sites with a userscript |

@@ -700,6 +700,18 @@ def code_serial_pattern(letters: str, digits: str) -> str:
     return rf"0{{{max(0, least)},}}{number}"
 
 
+#: 短剧渠道自己的剧目标记：目录名尾部写 `[HG-<编号>]`，编号段与日本厂牌番号同形
+#: （`HG-19084` 完全符合「字母+数字」）。它认的是采集渠道的站内编号，不是一个发行物，
+#: 当成番号会让每部短剧都被拿去问 JAV 来源链，还会把短剧列进 JAV 页。
+DRAMA_TAG = re.compile(r"\[HG-\d{1,9}\]", re.IGNORECASE)
+_DRAMA_CODE = re.compile(r"HG-\d{1,9}")
+
+
+def is_drama_tag(value: str | None) -> bool:
+    """名字里带 `[HG-<编号>]` 就是短剧库的落盘形状。"""
+    return bool(value and DRAMA_TAG.search(str(value)))
+
+
 def is_jav_code(code: str | None) -> bool:
     """Recognize only code shapes whose original value keeps its separator.
 
@@ -709,6 +721,8 @@ def is_jav_code(code: str | None) -> bool:
     """
     value = (code or "").upper().strip()
     if not value or is_repost_site_label(value) or is_code_body_stopword(value):
+        return False
+    if _DRAMA_CODE.fullmatch(value):
         return False
     if value.startswith(("MKBD-", "MKD-")):
         return bool(_KIRARI_CODE.fullmatch(value))
@@ -974,6 +988,8 @@ def release_code_from_text(value: str | None) -> str | None:
     text = str(value or "").strip()
     if not text or _UUID_LIKE.search(text):
         return None
+    if is_drama_tag(text):
+        return None
     text = _ASSET_EXTENSION.sub("", text)
     if is_repost_site_label(text) or western_release_identity(text):
         return None
@@ -1094,6 +1110,8 @@ def release_code_from_filename(name: str | None, *, patterns: Iterable[re.Patter
     `WX-017`；真番号的分卷（`abp762-1`、`ABW-358-2`）剥完仍是完整番号。
     """
     patterns = tuple(patterns)
+    if is_drama_tag(name):
+        return None
     custom = _code_from_patterns(str(name or "").strip(), patterns)
     if custom:
         return custom

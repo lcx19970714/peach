@@ -58,12 +58,12 @@ import { queryClient } from '../query';
 import { LibraryCompletionPrompt, missingPreviewIds } from '../library-processing/library-completion';
 import {
   CAST_SHOWN, FEEDBACK_URL, PLAYLIST_URL, PREFERENCE_URL, QUALITY_GOAL_URL,
-  RELATED_URL, WATCH_LATER_URL, chooseItem, clampRating, detailTags, feedbackReceipt, fetchItem, fetchQueue,
-  identityGroups, isVanished, itemKey, mediaGate, nextRating, editionChips, partLabel, partLabelHtml, playlistQueue,
-  queueCopy, queueKey, queueNext, ratingStars, ratingText, realWatched, relatedKey, sameOrder,
+  RELATED_URL, SERIES_SUMMARY_URL, WATCH_LATER_URL, chooseItem, clampRating, detailTags, feedbackReceipt, fetchItem, fetchQueue,
+  identityGroups, isEpisode, isVanished, itemKey, mediaGate, nextRating, editionChips, partLabel, partLabelHtml, playlistQueue,
+  queueCopy, queueKey, queueNext, ratingStars, ratingText, realWatched, relatedKey, sameOrder, seriesNameOf, seriesStep,
   withPartLabel,
   type DetailEntityRef, type DetailItem, type DetailQueue, type ItemDetailActions,
-  type ItemDetailHelpers, type ItemDetailProps, type MediaGate, type PlaylistPayload,
+  type ItemDetailHelpers, type ItemDetailProps, type MediaGate, type PlaylistPayload, type SeriesSummary,
 } from './item-detail';
 import { ItemCoverCrop, ItemEditButton, applySavedItem } from './item-edit';
 import { t } from '../../i18n';
@@ -152,8 +152,10 @@ function Detail(props: ItemDetailProps & { item: DetailItem; queue: DetailQueue 
       </div>
       <DetailContinuation queueCards={queue?.kind === 'parts' || queue?.kind === 'editions' ? queue.items.length : undefined}
         queue={queue ? <Queue queue={queue} itemId={item.id} helpers={helpers} actions={actions} /> : null}>
-        {props.relatedLimit > 0 && (!queue || queue.kind === 'parts' || queue.kind === 'editions')
-          ? <Related {...props} item={queue ? { ...item, id: queue.seedId ?? item.id } : item} /> : null}
+        {isEpisode(item)
+          ? <SeriesEpisodes item={item} helpers={helpers} actions={actions} />
+          : props.relatedLimit > 0 && (!queue || queue.kind === 'parts' || queue.kind === 'editions')
+            ? <Related {...props} item={queue ? { ...item, id: queue.seedId ?? item.id } : item} /> : null}
       </DetailContinuation>
     </>
   );
@@ -476,6 +478,7 @@ function Side({ item, queue, write, helpers, actions }: {
             title={t(item.disposal === 'trash' ? 'catalog:mediaActions.restore' : 'catalog:shared.moveToTrash')}
             {...busy('dispose')} onClick={() => write.feedback('dispose')}><Glyph name={item.disposal === 'trash' ? 'rotate-ccw' : 'trash'} /></button>} />
         {online ? null : <span data-title-state="" aria-live="polite">{write.sourceState}</span>}
+        <EpisodeStep item={item} actions={actions} />
         <PendingWork work={item.pending_work} />
         <Rating item={item} write={write} />
         <div className="mono" data-stage-meta="" data-reveal-line="">
@@ -618,6 +621,28 @@ function SourceTools({ id, code, actions, onStatus }: {
   );
 }
 
+/* 剧集的「第几集 / 共几集」与下一集那一枚键：数字和字形说明一切，不再加一句文案。
+   文件名里没有 SxxEyy（番号作品、单片）、或这一条不在剧里，这一行就不出现。 */
+function EpisodeStep({ item, actions }: { item: DetailItem; actions: ItemDetailActions }) {
+  const series = seriesNameOf(item);
+  const summary = useQuery({
+    queryKey: ['series-summary', series],
+    queryFn: ({ signal }) => apiGet<SeriesSummary>(SERIES_SUMMARY_URL(series), signal),
+    enabled: isEpisode(item),
+    staleTime: 30_000,
+  });
+  const position = seriesStep(item, summary.data);
+  if (!position) return null;
+  const next = position.next;
+  return (
+    <div data-episode-step="">
+      <span data-episode-count="">{position.number} / {position.total}</span>
+      {next ? <Button variant="ghost" data-episode-next="" aria-label={t('catalog:wallControls.nextVideo')}
+        title={t('catalog:wallControls.nextVideo')} onClick={() => actions.openEpisode(next.id)}><Glyph name="skip-forward" /></Button> : null}
+    </div>
+  );
+}
+
 /* 五颗星站在标题和那行规格之间：评分是对这一条作品的判断，属于身份的一部分。 */
 function Rating({ item, write }: { item: DetailItem; write: DetailWrite }) {
   const on = ratingStars(item.rating);
@@ -726,6 +751,35 @@ function Preference({ item, open, write }: { item: DetailItem; open: boolean; wr
         </Button>
       </div>
     </div>
+  );
+}
+
+/* 剧集的下方不是别的片子，是这一部剧剩下的集：一集一个数字，当前这一集按下，看过的淡一档。 */
+function SeriesEpisodes({ item, helpers, actions }: { item: DetailItem; helpers: ItemDetailHelpers; actions: ItemDetailActions }) {
+  const series = seriesNameOf(item);
+  const result = useQuery({
+    queryKey: ['series-summary', series],
+    queryFn: ({ signal }) => apiGet<SeriesSummary>(SERIES_SUMMARY_URL(series), signal),
+    enabled: !!series,
+    staleTime: 30_000,
+  });
+  const episodes = result.data?.episodes || [];
+  if (!episodes.length && !result.isPending && !result.isError) return null;
+  return (
+    <RelatedSection wireDrag={helpers.wireDrag} busy={result.isPending} data-episode-strip=""
+      title={t('catalog:shared.series')}
+      error={result.isError ? t('catalog:detailRelated.upNextFailed', { error: requestErrorMessage(result.error) }) : undefined}
+      onRetry={() => { void result.refetch() }}>
+      <div data-episode-row="">
+        {episodes.map((episode) => (
+          <Button key={episode.id} variant="secondary" size="small" data-episode-chip={episode.number}
+            aria-current={episode.id === item.id ? 'true' : undefined}
+            onClick={() => { if (episode.id !== item.id) actions.openEpisode(episode.id) }}>
+            {episode.number}
+          </Button>
+        ))}
+      </div>
+    </RelatedSection>
   );
 }
 

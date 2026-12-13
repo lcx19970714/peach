@@ -19,6 +19,7 @@
 @import "./components/inline-action.css";
 @import "./components/control-hitbox.css";
 @import "./components/media-card.css";
+@import "./catalog-grid/catalog-series.css";
 @import "./components/detail-tags.css";
 @import "./components/surface-motion.css";
 @import "./junk-queue/junk-queue.css";
