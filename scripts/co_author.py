@@ -20,6 +20,7 @@ VENDORS = {
     "opencode": "219766164+opencode-agent[bot]@users.noreply.github.com",
     "ZCode": "noreply@z.ai",
     "MiMo": "noreply@xiaomi.com",
+    "DeepSeek Harness": "noreply@deepseek.com",
 }
 
 #: 采纳社区提交时保留当时有效的共同署名。
