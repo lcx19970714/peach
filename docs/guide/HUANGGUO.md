@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/guide/HUANGGUO.md sha256:65a3d772b5e8 -->
+<!-- translated-from: docs/zh-CN/guide/HUANGGUO.md sha256:ba89fd1487a3 -->
 
 # Huangguo short-drama channel
 
@@ -35,8 +35,8 @@ Re-running is safe: episodes already on disk are skipped instead of downloaded a
 
 Folder names, episode names, covers and plot files use the same conventions as an existing collector (`<title> [HG-<id>]/`, `S01E###.mp4`, `封面.png`, `简介.txt`), so both can write into the same media root:
 
-- Peach reads what the existing collector downloaded, including episodes it adds later.
-- The existing collector writes no NFO; run `sidecars` once to fill them from what is on disk.
+- Peach reads what the existing collector downloaded; an episode it adds later joins its drama when Peach registers it.
+- The existing collector writes no NFO; run `sidecars` once to add tags from what is on disk.
 
 ## Migrating an existing library
 
@@ -51,8 +51,10 @@ It reads the legacy drama, episode and tag tables and writes one NFO beside ever
 ## On the Peach side
 
 1. Add `D:\hg` as a media library root.
-2. Scan. Each episode becomes an asset, the drama title becomes its series, tags become tags, and the cover comes from `封面.png` in the same folder.
+2. Scan, or let Peach discover the new files. Each episode becomes an asset; registering it joins the drama named `<title> [HG-<id>]`: the title becomes its series, and tags come from the NFO beside the episode. Push discovery and a full scan both do this (`huangguo_import.attach`), so new episodes need no manual import run.
 3. Browse or filter by series to see a whole title as one collection.
+
+The cover is an image artifact and is not rebuilt on every registration: `scripts/huangguo_drama_import.py --apply` installs `封面.png` from the same folder as the drama cover (it only reports a plan by default); an existing cover is left alone.
 
 `[HG-<id>]` is not read as a release code: it has the same shape as a Japanese studio code, and treating it as one would send every short drama down the JAV source chain and list it among JAV works. The rule lives in `catalog_rules.is_drama_tag`.
 

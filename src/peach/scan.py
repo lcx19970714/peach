@@ -485,6 +485,8 @@ def ingest_path(
             identities.observe(connection, location, stored_path, directory / name, stat)
         from .library_new_assets import enqueue
         enqueue(connection, inserted_ids)
+        from . import huangguo_import
+        huangguo_import.attach(connection, inserted_ids)
         connection.commit()
         if location == 'local' and new:
             from .loudness_background import LoudnessQueue
@@ -954,6 +956,8 @@ def _scan_location(
         reattached = len(record_rehome.reattach(connection, new_ids, now=now))
         acquired = len(wants.reconcile(connection, new_ids))
         folder_rules.apply_new(connection, new_ids)
+        from . import huangguo_import
+        huangguo_import.attach(connection, new_ids)
         connection.commit()
         timings.record('ledger_finalize', writing)
         gone = 0 if new_only else connection.execute(
