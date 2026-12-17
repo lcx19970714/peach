@@ -104,6 +104,18 @@ class SeriesBrowseTests(unittest.TestCase):
         names = [item['name'] for item in self.browse(sort='size', dir='asc')['items']]
         self.assertEqual(names, [OTHER, KIND])
 
+    def test_the_updated_time_is_the_newest_episode_and_sorts_the_cards(self):
+        conn = sqlite3.connect(self.path)
+        conn.execute("UPDATE asset SET first_seen='2026-01-02T03:04:05Z' WHERE id=101")
+        conn.execute("UPDATE asset SET first_seen='2026-01-03T04:05:06Z' WHERE id=102")
+        conn.execute("UPDATE asset SET first_seen='2026-01-04T05:06:07Z' WHERE id=104")
+        conn.commit()
+        conn.close()
+        page = self.browse(sort='new', dir='desc')
+        self.assertEqual([item['series_id'] for item in page['items']], [2, 1])
+        self.assertEqual([item['updated_at'] for item in page['items']],
+                         ['2026-01-04T05:06:07Z', '2026-01-03T04:05:06Z'])
+
     def test_the_detail_reads_the_same_position(self):
         summary = q_series_summary(self.contract, {'name': KIND})
         self.assertEqual((summary['total'], summary['position'], summary['at']), (3, 1, 101))

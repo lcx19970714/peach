@@ -821,6 +821,7 @@ def q_series_items(contract: WebContract, args):
         page = connection.execute(
             f"SELECT e.id, e.canonical_name, COUNT(a.id) n, "
             f"SUM(COALESCE(a.size,0)) bytes, MAX(a.last_played) last_played, "
+            f"MAX({_FIRST_SEEN_UTC}) updated_at, "
             f"{sort_column} sort_value "
             "FROM asset a JOIN asset_entity ae ON ae.asset_id=a.id JOIN entity e ON e.id=ae.entity_id "
             f"WHERE {condition} GROUP BY e.id ORDER BY sort_value {direction}, e.canonical_name "
@@ -840,7 +841,7 @@ def q_series_items(contract: WebContract, args):
     episodes = series_episodes(contract, series_ids)
     covers = series_cover(contract, series_ids)
     items = []
-    for entity_id, canonical, _count, size, last_played, _sort in page:
+    for entity_id, canonical, _count, size, last_played, updated_at, _sort in page:
         own = episodes.get(entity_id, [])
         at = series_position(own)
         pending = [item for item in own if at is None or item["number"] > at["number"]]
@@ -850,6 +851,7 @@ def q_series_items(contract: WebContract, args):
                       "name": series_title(titles.get(entity_id, [])) or canonical,
                       "episodes": len(own), "position": at["number"] if at else 0,
                       "next": episode_brief(pending[0]) if pending else None,                      "size": size or 0, "last_played": last_played,
+                      "updated_at": updated_at,
                       "has_cover": bool(cover_key), "cover_key": cover_key,
                       "cover_version": contract.cover_version(cover_key) if cover_key else "",
                       "tags": []})
@@ -2276,6 +2278,5 @@ def write_item_tag(c, aid: int, operation: str, raw: str, *, ai_review: dict | N
                       "WHERE asset_id=? AND entity_id=? AND role='tag' AND source='web-user'",
                       (json.dumps(ai_review, ensure_ascii=False), aid, entity_id))
     return tag
-
 
 

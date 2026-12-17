@@ -258,7 +258,7 @@ export function Segments({ name, label, value, options, onChange }: {
         const Glyph = spriteGlyph(symbol);
         return (
           <Radio key={option} value={option} aria-label={text} data-glass-segment="" className={SEGMENT_GLASS}>
-            <span title={text} className="contents"><Glyph className="size-4" /></span>
+            <span title={text} className="flex size-full items-center justify-center"><Glyph className="size-4" /></span>
           </Radio>
         );
       })}

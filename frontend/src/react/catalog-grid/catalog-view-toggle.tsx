@@ -25,14 +25,14 @@ export function CatalogViewToggle({ series }: { series?: boolean }) {
   return <GlassSegmentGroup aria-label={t('catalog:catalogList.viewMode')} orientation="horizontal" value={value} onChange={setCatalogView}
     data-entity-layout="" className={SEGMENTED_GLASS_TRACK}>
     <Radio value="cards" aria-label={t('catalog:catalogList.viewCards')} className={SEGMENT_GLASS} data-glass-segment="">
-      <span title={t('catalog:catalogList.viewCards')} className="pointer-events-none contents"><RiLayoutGridLine aria-hidden="true" className="size-4" /></span>
+      <span title={t('catalog:catalogList.viewCards')} className="flex size-full items-center justify-center"><RiLayoutGridLine aria-hidden="true" className="size-4" /></span>
     </Radio>
     <Radio value="list" aria-label={t('catalog:catalogList.viewList')} className={SEGMENT_GLASS} data-glass-segment="">
-      <span title={t('catalog:catalogList.viewList')} className="pointer-events-none contents"><RiListUnordered aria-hidden="true" className="size-4" /></span>
+      <span title={t('catalog:catalogList.viewList')} className="flex size-full items-center justify-center"><RiListUnordered aria-hidden="true" className="size-4" /></span>
     </Radio>
     {series ? (
       <Radio value="series" aria-label={t('catalog:shared.series')} className={SEGMENT_GLASS} data-glass-segment="">
-        <span title={t('catalog:shared.series')} className="pointer-events-none contents"><SERIES_GLYPH className="size-4" /></span>
+        <span title={t('catalog:shared.series')} className="flex size-full items-center justify-center"><SERIES_GLYPH className="size-4" /></span>
       </Radio>
     ) : null}
   </GlassSegmentGroup>;

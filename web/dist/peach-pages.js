@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "cc32e053-307f-4b15-a558-c75cdba6e419", e._sentryDebugIdIdentifier = "sentry-dbid-cc32e053-307f-4b15-a558-c75cdba6e419");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7170dd56-c0d7-4209-aba4-b6df01132ff5", e._sentryDebugIdIdentifier = "sentry-dbid-7170dd56-c0d7-4209-aba4-b6df01132ff5");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1705,11 +1705,13 @@ var We = "peach.settings.v1", Ge = {
 		duration: "Duration",
 		editionCount_one: "{{count, number}} edition",
 		editionCount_other: "{{count, number}} editions",
+		episodeCount: "{{total}} episodes",
 		flagClimax: "Climax logged",
 		flagLiked: "Liked",
 		flaggedBy: "Flagged: {{reasons}}",
 		footerPageUnit: "videos",
 		footerUnit: "videos",
+		lastUpdated: "Last updated",
 		lastWatched: "Last watched",
 		libraryName: "Library: {{name}}",
 		listLabel: "Video list",
@@ -1730,6 +1732,7 @@ var We = "peach.settings.v1", Ge = {
 		sortName: "Name",
 		toolbar: "Video list toolbar",
 		untitled: "Untitled video",
+		updatedAt: "Updated {{time}}",
 		viewCards: "Cards",
 		viewList: "List",
 		viewMode: "Collection view",
@@ -10585,11 +10588,13 @@ var We = "peach.settings.v1", Ge = {
 		dateAdded: "入库时间",
 		duration: "时长",
 		editionCount: "{{count, number}} 个版本",
+		episodeCount: "共 {{total}} 集",
 		flagClimax: "有高潮记录",
 		flagLiked: "喜欢",
 		flaggedBy: "已标记：{{reasons}}",
 		footerPageUnit: "部",
 		footerUnit: "部作品",
+		lastUpdated: "最近更新",
 		lastWatched: "观看时间",
 		libraryName: "媒体库：{{name}}",
 		listLabel: "作品列表",
@@ -10609,6 +10614,7 @@ var We = "peach.settings.v1", Ge = {
 		sortName: "名称",
 		toolbar: "作品列表工具栏",
 		untitled: "未命名作品",
+		updatedAt: "更新于 {{time}}",
 		viewCards: "卡片",
 		viewList: "列表",
 		viewMode: "馆藏显示方式",
@@ -63329,4 +63335,4 @@ Rt(), bR();
 var SR = document.getElementById("peach-page"), CR = SR ? xR[SR.dataset.page ?? ""] : void 0;
 SR && CR && (0, qt.createRoot)(SR).render(/* @__PURE__ */ (0, G.jsx)(X8, { children: /* @__PURE__ */ (0, G.jsx)(CR, { data: { ...SR.dataset } }) }));
 
-//# debugId=cc32e053-307f-4b15-a558-c75cdba6e419
+//# debugId=7170dd56-c0d7-4209-aba4-b6df01132ff5

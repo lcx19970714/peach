@@ -18,9 +18,9 @@ import { Button } from '@/components/base/buttons/button';
 import { LOAD_MORE_MARGIN, RetryNote } from '../components/grid-reveal';
 import { SkeletonContent } from '../components/skeleton-content';
 import { EmptyStateView } from '../components/empty-state';
-import { CardTags } from '../components/card-meta';
+import { CardTags, Icon } from '../components/card-meta';
 import { spriteGlyph } from '../components/sprite-glyph';
-import { t } from '../../i18n';
+import { interfaceLanguage, t } from '../../i18n';
 import { catalogParams } from './catalog-grid';
 import type { CatalogGridProps, MediaItem } from './types';
 
@@ -47,6 +47,7 @@ export interface SeriesRow {
   next: SeriesEpisode | null;
   size: number;
   last_played: string | number | null;
+  updated_at: string | null;
   has_cover: boolean;
   cover_key: string;
   cover_version: string;
@@ -54,6 +55,17 @@ export interface SeriesRow {
 }
 
 interface SeriesPage { total: number; items: SeriesRow[] }
+
+/** 剧目的最近更新时间：库里最新一集的入库时刻，按当前界面语言的本地时间写。 */
+export function seriesUpdatedText(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(interfaceLanguage, {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(date);
+}
 
 /** 一页的地址：目录的筛选、排序与种子原样带过去，只有翻页那两项是这一屏自己的。 */
 const seriesUrl = (filters: Record<string, string>, offset: number) => {
@@ -149,6 +161,7 @@ function SeriesCard({ row, tagLabel, onOpen, onPlayNext }: {
   const card = useRef<HTMLElement | null>(null);
   const cover = row.has_cover ? coverUrl({ cover_key: row.cover_key, cover_version: row.cover_version }, 2) : '';
   const open = () => { if (card.current) onOpen(row, card.current) };
+  const updated = seriesUpdatedText(row.updated_at);
   return (
     <article ref={card} data-media-card="" data-series-card="" onClick={open}>
       <Button variant="ghost" data-media-open="" aria-label={row.name} onClick={open} />
@@ -166,6 +179,16 @@ function SeriesCard({ row, tagLabel, onOpen, onPlayNext }: {
       <div data-media-meta="">
         <div data-media-text="">
           <span data-media-title="" title={row.name}>{row.name}</span>
+          <div data-media-byline="" data-series-meta="">
+            <span data-media-facts="" data-series-facts="">
+              <span data-series-episodes=""><Icon name="film" />{t('catalog:catalogList.episodeCount', { total: row.episodes })}</span>
+              {updated
+                ? <time data-series-updated="" dateTime={row.updated_at || undefined} title={t('catalog:catalogList.lastUpdated')}>
+                  <Icon name="calendar" />{t('catalog:catalogList.updatedAt', { time: updated })}
+                </time>
+                : null}
+            </span>
+          </div>
           {row.tags.length ? <CardTags tags={row.tags} label={tagLabel} readOnly /> : null}
         </div>
       </div>

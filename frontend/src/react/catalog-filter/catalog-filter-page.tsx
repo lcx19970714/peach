@@ -24,6 +24,7 @@ import { FolderBrowseToggle } from '../catalog-folders/catalog-folders-page';
 import { CatalogDisplayControls } from '../catalog-grid/catalog-view-toggle';
 import { catalogListScope } from '../catalog-grid/catalog-grid';
 import { useCatalogListPosition } from '../catalog-grid/catalog-list-position';
+import { useCatalogView } from '../catalog-grid/catalog-view';
 import { CatalogColumnFilter, CatalogColumnRangeFilter } from '../catalog-grid/catalog-column-filter';
 import { columnRangeKinds, isColumnRangeKey, readColumnFilters } from '../../column-filters';
 import { outsideTableDateBound } from '../components/table-column-range';
@@ -207,13 +208,19 @@ function Placeholders({ kind }: { kind: 'performer' | 'studio' }) {
 /** 下排：读数、换一批、版式与排序。回收站的下排是 `TrashHead`。 */
 function Head({ count, refreshing, layout, sorts, previewOnly, actions, filters, tableContext, query }: CatalogFilterProps & { filters: ReactNode }) {
   const [shuffling, setShuffling] = useState(false);
+  const seriesView = useCatalogView() === 'series';
+  /* 按剧一屏里 `new` 取的是剧下最新一集的入库时间，排序键叫「最近更新」更准确。 */
+  const shownSorts = seriesView
+    ? sorts.map(item => item.key === 'new'
+      ? { ...item, label: t('catalog:catalogList.lastUpdated'), ariaLabel: '' } : item)
+    : sorts;
   const scope = tableContext?.filters || {};
   const [position, setPosition] = useCatalogListPosition(catalogListScope({ mode: 'catalog', filters: scope }));
   const selected = readColumnFilters(position.filters.column_filters);
   const changeFilters = (next: Record<string, string>) =>
     setPosition(current => ({ ...current, filters: next, pagination: { ...current.pagination, pageIndex: 0 } }));
   const fieldFilters: Record<string, SortFieldFilter> = {};
-  if (tableContext && scope.browse !== 'folders') for (const { key, label } of sorts) {
+  if (tableContext && scope.browse !== 'folders') for (const { key, label } of shownSorts) {
     const props = { label, scope, revision: tableContext.revision, filters: position.filters, embedded: true };
     if (isColumnRangeKey(key)) {
       const kind = columnRangeKinds[key];
@@ -246,7 +253,7 @@ function Head({ count, refreshing, layout, sorts, previewOnly, actions, filters,
         <CatalogDisplayControls cardLayout={layout ? <Segments key={layout.name} name={layout.name} label={layout.label}
           value={layout.value} options={layout.options} onChange={actions.setLayout} /> : null} folders={<FolderBrowseToggle />}
           series={scope.browse !== 'folders'} />
-        </>} fields={filters} fieldGroup={{ role: 'group', 'aria-label': t('catalog:catalogFilter.filterAndSort') }} sorts={<SortKeys group={layout?.name === 'jav-layout' ? 'jav' : 'catalog'} sorts={sorts} filters={fieldFilters}
+        </>} fields={filters} fieldGroup={{ role: 'group', 'aria-label': t('catalog:catalogFilter.filterAndSort') }} sorts={<SortKeys group={layout?.name === 'jav-layout' ? 'jav' : 'catalog'} sorts={shownSorts} filters={fieldFilters}
           onSort={(key, dir) => {
             if (position.sorting.length || position.pagination.pageIndex) setPosition(current => ({
               ...current, sorting: [], pagination: { ...current.pagination, pageIndex: 0 },

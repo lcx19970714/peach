@@ -2,8 +2,10 @@
  *
  * 点选、续页、排序、版式与详情往返要真的取数和量布局，由 `frontend/e2e/catalog-filter.test.ts` 在真浏览器里走。 */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
 
 import { CatalogFilterPage } from '../../src/react/catalog-filter/catalog-filter-page';
+import { catalogView, setCatalogView } from '../../src/react/catalog-grid/catalog-view';
 import {
   EMPTY_SLOTS, rememberedTiers, rememberTiers, TIERS_SHAPE_KEY, type CatalogFilterProps, type TierPerformer,
 } from '../../src/react/catalog-filter/catalog-filter';
@@ -215,5 +217,22 @@ describe('续页', () => {
     const names = [...host.querySelectorAll('[data-tier-performer]')].map((node) => node.getAttribute('data-entity-name'));
     expect(names).toEqual(['新一', '新二']);
     expect(moreTops).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('按剧视图', () => {
+  it('入库时间排序改叫最近更新，视图按钮都有悬停提示', async () => {
+    const before = catalogView();
+    setCatalogView('series');
+    try {
+      const host = await mount(<CatalogFilterPage {...props({
+        sorts: [{ key: 'new', label: '入库时间', pressed: true, dir: 'desc', ariaLabel: '入库时间，从新到旧' }],
+      })} />);
+      expect(host.querySelector('[data-entity-sort="new"]')?.textContent).toBe('最近更新');
+      expect([...host.querySelectorAll('[data-entity-layout] [title]')].map(node => node.getAttribute('title')).filter(Boolean))
+        .toEqual(['卡片', '列表', '系列']);
+    } finally {
+      await act(async () => setCatalogView(before));
+    }
   });
 });

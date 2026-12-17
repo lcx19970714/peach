@@ -14,12 +14,30 @@
   -webkit-line-clamp: 2;
 }
 
-/* 这一屏的卡没有署名那一行，标题下面直接是标签：作品卡留给署名的位置在这里收掉，
-   否则标题与标签之间会空出一行。 */
+/* 这一屏的卡没有署名头像，标题下面先是集数与更新时间，再是标签；高度按这三行预留。 */
 .peach-react [data-media-card][data-series-card] [data-media-meta] {
-  --card-meta-byline: 0px;
-  --card-meta-block: calc(var(--text-body-regular) * 2.7 + var(--card-meta-tags));
+  --card-meta-byline: 38px;
+  --card-meta-block: calc(var(--text-body-regular) * 2.7 + 6px + var(--card-meta-byline) + var(--card-meta-tags));
   min-height: calc(var(--card-meta-block) + 16px);
+}
+
+/* 集数与更新时间在窄卡上折成两行，自己占满整行。 */
+.peach-react [data-series-card] [data-series-meta] {
+  flex-wrap: wrap;
+  height: auto;
+  overflow: visible;
+  row-gap: 2px;
+}
+.peach-react [data-series-card] [data-series-facts] {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.peach-react [data-series-card] :is([data-series-episodes], [data-series-updated]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 /* 两枚浮在封面上的读数与键：底色和作品卡上的状态字形同一档，图深图浅都看得清。 */
